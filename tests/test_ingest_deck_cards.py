@@ -105,3 +105,12 @@ def test_deck_cards_bulk_insert(name, engine):
     finally:
         session.close()
         Base.metadata.drop_all(engine)
+
+
+def test_is_premodern_matches_name_or_file():
+    from ingest.ingest_entries import _is_premodern
+
+    assert _is_premodern("PREMODERN SAMEDI")
+    assert _is_premodern("Samedi", "premodern-tcP0vh-2026-10-18")
+    assert _is_premodern("Pre-Modern Monthly")
+    assert not _is_premodern("MODERN MAIN EVENT", "modern-main-event-8gvZ3V-2026-11-01")

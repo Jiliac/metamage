@@ -362,6 +362,16 @@ def _is_brew_off(tournament_name: str) -> bool:
     return "brew off" in n or "brew-off" in n or "brewoff" in n
 
 
+def _is_premodern(tournament_name: str, tournament_file: str = "") -> bool:
+    """True for Premodern events, which the parser's `filter=Modern` substring
+    match pulls into Modern (e.g. GetPaird 'PREMODERN SAMEDI')."""
+    for text in (tournament_name, tournament_file):
+        n = (text or "").lower()
+        if "premodern" in n or "pre-modern" in n or "pre modern" in n:
+            return True
+    return False
+
+
 def _find_wrong_format_events(
     entries: List[Dict[str, Any]],
 ) -> set:
@@ -511,6 +521,14 @@ def ingest_entries(session: Session, entries: List[Dict[str, Any]], format_id: s
         # Brew-off events require novel decks by design; they are ~90% unknown
         # and only pollute the meta. Drop them silently.
         if _is_brew_off(t_name):
+            stats["entries_filtered"] += 1
+            continue
+
+        # Premodern is a separate format; its events only reach Modern through
+        # the parser's substring filter and are mostly unknown.
+        if format_name == "modern" and _is_premodern(
+            t_name, e.get("TournamentFile", "")
+        ):
             stats["entries_filtered"] += 1
             continue
 
