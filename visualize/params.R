@@ -9,9 +9,9 @@ env_or <- function(var, default) {
 
 # Get values once
 # format_name <- env_or("MTG_FORMAT", "duel-commander")
-format_name <- env_or("MTG_FORMAT", "Legacy")
-start_date <- env_or("START_DATE", "2026-08-20")
-end_date <- env_or("END_DATE", "2026-09-21")
+format_name <- env_or("MTG_FORMAT", "Standard")
+start_date <- env_or("START_DATE", "2026-10-15")
+end_date <- env_or("END_DATE", "2026-11-16")
 
 # Build output directory path
 start_year <- format(as.Date(start_date), "%Y")
