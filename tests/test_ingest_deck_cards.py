@@ -114,3 +114,11 @@ def test_is_premodern_matches_name_or_file():
     assert _is_premodern("Samedi", "premodern-tcP0vh-2026-10-18")
     assert _is_premodern("Pre-Modern Monthly")
     assert not _is_premodern("MODERN MAIN EVENT", "modern-main-event-8gvZ3V-2026-11-01")
+
+
+def test_is_excluded_event_matches_blocklisted_names_only():
+    from ingest.ingest_entries import _is_excluded_event
+
+    assert _is_excluded_event("Prada's Cup: Reality Fracture")
+    assert _is_excluded_event("Prada\u2019s Cup: The Hobbit")
+    assert not _is_excluded_event("Magic Spotlight: Fracture - SCG CON Hartford")

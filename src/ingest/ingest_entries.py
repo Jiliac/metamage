@@ -362,6 +362,24 @@ def _is_brew_off(tournament_name: str) -> bool:
     return "brew off" in n or "brew-off" in n or "brewoff" in n
 
 
+# Events that are tagged with a constructed format upstream but are played
+# under different deck-building rules. Matched as lowercase name fragments
+# (apostrophes normalized to ').
+EXCLUDED_EVENT_NAME_FRAGMENTS = (
+    # Italian "Pradisan" community series on Melee: 60+15 decks built only from
+    # the commons and uncommons of one expansion. Normally tagged FreeForm, but
+    # "Prada's Cup: Reality Fracture" (2026-11-03) was tagged Standard and
+    # ingested as 40/40 unknown.
+    "prada's cup",
+)
+
+
+def _is_excluded_event(tournament_name: str) -> bool:
+    """True for blocklisted wrong-format event series."""
+    n = (tournament_name or "").lower().replace("\u2019", "'")
+    return any(fragment in n for fragment in EXCLUDED_EVENT_NAME_FRAGMENTS)
+
+
 def _is_premodern(tournament_name: str, tournament_file: str = "") -> bool:
     """True for Premodern events, which the parser's `filter=Modern` substring
     match pulls into Modern (e.g. GetPaird 'PREMODERN SAMEDI')."""
@@ -520,7 +538,7 @@ def ingest_entries(session: Session, entries: List[Dict[str, Any]], format_id: s
 
         # Brew-off events require novel decks by design; they are ~90% unknown
         # and only pollute the meta. Drop them silently.
-        if _is_brew_off(t_name):
+        if _is_brew_off(t_name) or _is_excluded_event(t_name):
             stats["entries_filtered"] += 1
             continue
 
