@@ -14,5 +14,9 @@
   {
     "source": "CARDSREALM",
     "data_folder": "/Users/valentin/Development/mtg/JiliacDecklistCache/Tournaments/CardsRealm"
+  },
+  {
+    "source": "GETPAIRD",
+    "data_folder": "/Users/valentin/Development/mtg/JiliacDecklistCache/Tournaments/GetPaird"
   }
 ]

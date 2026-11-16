@@ -31,12 +31,33 @@ from ingest.commander_archetypes import get_commander_archetype
 
 CONFIG_PATH = Path("data/config_tournament.json")
 
+# --source CLI value -> source name in data/config_tournament.json
+SOURCE_BY_CLI_NAME = {
+    "mtgo": "DC",
+    "melee": "MELEE",
+    "getpaird": "GETPAIRD",
+}
+
+# Filename glob for Duel Commander tournament files, per source
+FILE_PATTERN_BY_SOURCE = {
+    # MTGO: duel-commander-trial*.json
+    "DC": "*duel-commander-trial*.json",
+    # Melee.gg: files containing "duel" in the name. This will catch
+    # relic-fest-2025-duel-com-main-event*, legacy-duel-for-the-duals*, etc.
+    "MELEE": "*duel*.json",
+    # GetPaird: the slug ends with the format, e.g.
+    # duel-commander-main-event-quzmja-2026-10-31.json,
+    # trial-dc-10-duel-commander-dl52RurP-2026-10-30.json
+    "GETPAIRD": "*duel-commander*.json",
+}
+
 
 def load_duel_commander_directories_from_config() -> List[tuple[str, Path]]:
     """Load Duel Commander tournament directories from config file.
 
     Returns:
-        List of (source_name, directory_path) tuples for DC and MELEE sources
+        List of (source_name, directory_path) tuples for the DC, MELEE and
+        GETPAIRD sources
     """
     directories = []
 
@@ -51,8 +72,7 @@ def load_duel_commander_directories_from_config() -> List[tuple[str, Path]]:
             source = source_config.get("source")
             data_folder = source_config.get("data_folder")
 
-            # Look for both DC (MTGO) and MELEE sources
-            if source in ["DC", "MELEE"] and data_folder:
+            if source in FILE_PATTERN_BY_SOURCE and data_folder:
                 directories.append((source, Path(data_folder)))
 
     except Exception as e:
@@ -69,7 +89,8 @@ def scan_duel_commander_files(
 
     Args:
         base_dir: Base tournaments directory
-        source: Source type ("DC" for MTGO, "MELEE" for Melee.gg)
+        source: Source type ("DC" for MTGO, "MELEE" for Melee.gg,
+            "GETPAIRD" for getpaird.io)
         date_filter: Only include tournaments on or after this date
 
     Returns:
@@ -77,15 +98,8 @@ def scan_duel_commander_files(
     """
     tournament_files = []
 
-    # Define file patterns based on source
-    if source == "DC":
-        # MTGO pattern: duel-commander-trial*.json
-        file_pattern = "*duel-commander-trial*.json"
-    elif source == "MELEE":
-        # Melee.gg pattern: files containing "duel" in the name
-        # This will catch: relic-fest-2025-duel-com-main-event*, legacy-duel-for-the-duals*, etc.
-        file_pattern = "*duel*.json"
-    else:
+    file_pattern = FILE_PATTERN_BY_SOURCE.get(source)
+    if file_pattern is None:
         print(f"⚠️  Unknown source: {source}")
         return tournament_files
 
@@ -187,10 +201,10 @@ def transform_tournament_to_entries(
     tournament_url = tournament_info.get("Uri", "")
     tournament_file_stem = file_path.stem  # For rounds_finder
 
-    # Get tournament date (for Melee.gg files which have Date at tournament level)
+    # Get tournament date (Melee.gg and GetPaird files have Date at tournament level)
     tournament_date = tournament_info.get("Date", "")
 
-    # Get Rounds and Standings data if present (for Melee.gg files)
+    # Get Rounds and Standings data if present (Melee.gg and GetPaird files)
     rounds_data = tournament_data.get("Rounds", None)
     standings_data = tournament_data.get("Standings", None)
 
@@ -221,7 +235,7 @@ def transform_tournament_to_entries(
             "TournamentFile": tournament_file_stem,  # For rounds_finder to match
         }
 
-        # For Melee.gg files, include the Rounds and Standings data directly in the entry
+        # For Melee.gg and GetPaird files, include the Rounds and Standings data directly in the entry
         # This allows ingest_entries to use it without searching for external files
         if rounds_data or standings_data:
             entry["_rounds_data"] = {
@@ -261,7 +275,7 @@ def main():
         "-s",
         "--source",
         type=str,
-        choices=["all", "mtgo", "melee"],
+        choices=["all", *SOURCE_BY_CLI_NAME],
         default="all",
         help="Data source to ingest (default: all)",
     )
@@ -297,14 +311,18 @@ def main():
             print(f"❌ Tournament directory not found: {tournament_dir}")
             sys.exit(1)
 
-        # Infer source from directory path if possible
-        if "mtgo" in str(tournament_dir).lower() or args.source == "mtgo":
-            source_directories.append(("DC", tournament_dir))
-        elif "melee" in str(tournament_dir).lower() or args.source == "melee":
-            source_directories.append(("MELEE", tournament_dir))
+        # Explicit --source wins; otherwise infer it from the directory path,
+        # defaulting to MTGO for backward compatibility
+        dir_lower = str(tournament_dir).lower()
+        if args.source != "all":
+            source = SOURCE_BY_CLI_NAME[args.source]
+        elif "melee" in dir_lower:
+            source = "MELEE"
+        elif "getpaird" in dir_lower:
+            source = "GETPAIRD"
         else:
-            # Default to MTGO for backward compatibility
-            source_directories.append(("DC", tournament_dir))
+            source = "DC"
+        source_directories.append((source, tournament_dir))
     else:
         # Load from config based on source filter
         all_directories = load_duel_commander_directories_from_config()
@@ -318,10 +336,9 @@ def main():
         # Filter based on source argument
         if args.source == "all":
             source_directories = all_directories
-        elif args.source == "mtgo":
-            source_directories = [(s, p) for s, p in all_directories if s == "DC"]
-        elif args.source == "melee":
-            source_directories = [(s, p) for s, p in all_directories if s == "MELEE"]
+        else:
+            wanted = SOURCE_BY_CLI_NAME[args.source]
+            source_directories = [(s, p) for s, p in all_directories if s == wanted]
 
     if not source_directories:
         print(f"❌ No directories found for source: {args.source}")
