@@ -40,27 +40,13 @@ import {
 type RouteParams = { format: string; slug: string }
 type SearchParams = Record<string, string | string[] | undefined>
 
-// Prebuild the top-N archetypes per format at the default window (blueprint §2);
-// the long tail (rarer archetypes, other windows) renders on demand + cached.
-export const revalidate = 3600
-export const dynamicParams = true
-
-export async function generateStaticParams(): Promise<
-  { format: string; slug: string }[]
-> {
-  const ds = getDataSource()
-  const formats = await ds.listFormats()
-  const out: { format: string; slug: string }[] = []
-  for (const f of formats) {
-    const report = await ds.getMetaReport(parseMetaQuery(String(f.slug), {}))
-    for (const row of report.rows) {
-      if (!row.isBucket) {
-        out.push({ format: String(f.slug), slug: String(row.slug) })
-      }
-    }
-  }
-  return out
-}
+// Rendered per request. This route used to be ISR (revalidate +
+// generateStaticParams), but the page reads `searchParams` (lens, tab, deck),
+// and on-demand ISR renders of it failed with DYNAMIC_SERVER_USAGE (500). The
+// old deployment hid this behind a warm cache. The 2026-12-06 redeploy cleared
+// that cache and production 500'd. Caching still holds: next.config.ts gives
+// /meta/* a 1 h Vercel CDN cache, and every data read is in `unstable_cache`.
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({
   params,
