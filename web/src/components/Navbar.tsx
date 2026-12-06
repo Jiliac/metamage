@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/Link'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { Menu, Moon, Sun, X } from 'lucide-react'

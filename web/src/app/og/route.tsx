@@ -22,6 +22,9 @@ import { toManaColors, type ManaColor } from '@/components/ManaPips'
 // ---------------------------------------------------------------------------
 
 export const runtime = 'nodejs'
+// Route handlers do not inherit the root layout's segment config; same 15 s
+// cap as every page (see app/layout.tsx).
+export const maxDuration = 15
 
 const SIZE = { width: 1200, height: 630 } as const
 

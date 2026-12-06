@@ -36,6 +36,13 @@ const displayFace = Newsreader({
   variable: '--font-display-face',
 })
 
+// Cap every route's function at 15 s (Vercel's default is 300 s). A normal
+// render takes ~15 ms, and a cold one with Neon waking up takes a few seconds.
+// In the Nov 2026 bot flood, renders queued on the DB pool were billed for the
+// full 300 s. Segment config merges down, so this layout export covers every
+// page and route.
+export const maxDuration = 15
+
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'

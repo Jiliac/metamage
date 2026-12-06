@@ -1,5 +1,5 @@
 import * as React from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/Link'
 
 import { cn } from '@/lib/utils'
 import { wrPolarity, type WrPolarity } from '@/lib/stats'

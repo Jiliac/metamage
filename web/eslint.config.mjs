@@ -30,7 +30,23 @@ const eslintConfig = [
         'error',
         { argsIgnorePattern: '^_' },
       ],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'next/link',
+              message:
+                "Import { Link } from '@/components/Link' (prefetch off by default; see that file).",
+            },
+          ],
+        },
+      ],
     },
+  },
+  {
+    files: ['src/components/Link.tsx'],
+    rules: { 'no-restricted-imports': 'off' },
   },
 ]
 

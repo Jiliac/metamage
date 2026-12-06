@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
+import { Link } from '@/components/Link'
 
 import { ArtCrop } from '@/components/ArtCrop'
 import { ciText, inkFill, pctI, rec } from '@/lib/ink'
